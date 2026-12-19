@@ -188,6 +188,9 @@ async def build_container(settings: Settings) -> AppContainer:
 
 async def close_container(container: AppContainer) -> None:
     """Gracefully close live connections on app shutdown."""
+    llm_router = container.extra.get("llm_router")
+    if llm_router is not None and hasattr(llm_router, "aclose"):
+        await llm_router.aclose()
     pg_pool = container.extra.get("pg_checkpoint_pool")
     if pg_pool is not None:
         await pg_pool.close()

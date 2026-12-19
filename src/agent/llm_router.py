@@ -33,6 +33,7 @@ class LLMResponse:
 
 
 async def _call_gemini(
+    client: httpx.AsyncClient,
     api_key: str,
     model: str,
     system_prompt: str,
@@ -50,18 +51,18 @@ async def _call_gemini(
         "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
         "generationConfig": {"temperature": 0.1},
     }
-    async with httpx.AsyncClient(timeout=timeout) as client:
-        resp = await client.post(url, json=payload)
-        resp.raise_for_status()
-        data = resp.json()
-        candidates = data.get("candidates", [])
-        if not candidates:
-            raise LLMRouterError("Gemini returned empty candidates")
-        parts = candidates[0].get("content", {}).get("parts", [])
-        return "".join(str(p.get("text", "")) for p in parts).strip()
+    resp = await client.post(url, json=payload, timeout=timeout)
+    resp.raise_for_status()
+    data = resp.json()
+    candidates = data.get("candidates", [])
+    if not candidates:
+        raise LLMRouterError("Gemini returned empty candidates")
+    parts = candidates[0].get("content", {}).get("parts", [])
+    return "".join(str(p.get("text", "")) for p in parts).strip()
 
 
 async def _call_groq(
+    client: httpx.AsyncClient,
     api_key: str,
     model: str,
     system_prompt: str,
@@ -78,18 +79,18 @@ async def _call_groq(
             {"role": "user", "content": user_prompt},
         ],
     }
-    async with httpx.AsyncClient(timeout=timeout) as client:
-        resp = await client.post(
-            "https://api.groq.com/openai/v1/chat/completions",
-            headers={"Authorization": f"Bearer {api_key}"},
-            json=payload,
-        )
-        resp.raise_for_status()
-        data = resp.json()
-        choices = data.get("choices", [])
-        if not choices:
-            raise LLMRouterError("Groq returned empty choices")
-        return str(choices[0]["message"]["content"]).strip()
+    resp = await client.post(
+        "https://api.groq.com/openai/v1/chat/completions",
+        headers={"Authorization": f"Bearer {api_key}"},
+        json=payload,
+        timeout=timeout,
+    )
+    resp.raise_for_status()
+    data = resp.json()
+    choices = data.get("choices", [])
+    if not choices:
+        raise LLMRouterError("Groq returned empty choices")
+    return str(choices[0]["message"]["content"]).strip()
 
 
 class HybridLLMRouter:
@@ -105,7 +106,18 @@ class HybridLLMRouter:
         self._settings = settings
         self._primary_caller = primary_caller
         self._fallback_caller = fallback_caller
+        self._http_client: httpx.AsyncClient | None = None
         self.fallback_count: int = 0
+
+    def _get_http_client(self) -> httpx.AsyncClient:
+        if self._http_client is None or self._http_client.is_closed:
+            self._http_client = httpx.AsyncClient(timeout=self._settings.llm_timeout_seconds)
+        return self._http_client
+
+    async def aclose(self) -> None:
+        if self._http_client is not None and not self._http_client.is_closed:
+            await self._http_client.aclose()
+            self._http_client = None
 
     def has_live_provider(self) -> bool:
         """Return True if at least one live API key or injected test caller is available."""
@@ -141,6 +153,7 @@ class HybridLLMRouter:
                 )
             else:
                 text = await _call_gemini(
+                    self._get_http_client(),
                     self._settings.gemini_api_key,
                     primary_model,
                     system_prompt,
@@ -171,6 +184,7 @@ class HybridLLMRouter:
                 )
             else:
                 text = await _call_groq(
+                    self._get_http_client(),
                     self._settings.groq_api_key,
                     fallback_model,
                     system_prompt,

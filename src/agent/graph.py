@@ -178,14 +178,19 @@ def _compose_offline_answer(state: AgentState) -> tuple[str, str]:
                 f"- **[{item['risk_level']}] {item['clause_title']}**: {item['reason']} "
                 f"*(Nguồn: `{item['source_file']}`, trang {item['page_number']})*"
             )
-    elif docs:
-        lines.append("\n#### 1. Bằng chứng từ tài liệu nội bộ")
+    if docs:
+        heading = (
+            "\n#### Bằng chứng tài liệu đối chiếu"
+            if risks
+            else "\n#### 1. Bằng chứng từ tài liệu nội bộ"
+        )
+        lines.append(heading)
         for doc in docs[:3]:
-            snippet = str(doc.get("content", "")).replace("\n", " ")[:240]
+            snippet = str(doc.get("content", "")).replace("\n", " ")[:850]
             lines.append(
-                f"- **{doc.get('file_name')} (trang {doc.get('page_number')})**: {snippet}..."
+                f"- **{doc.get('file_name')} (trang {doc.get('page_number')})**: {snippet}"
             )
-    else:
+    elif not risks and not sql_rows:
         lines.append(
             "\nKhông tìm thấy tài liệu phù hợp trong phạm vi phân quyền "
             f"`{state.get('user_role', 'unknown')}`."

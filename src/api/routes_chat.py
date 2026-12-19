@@ -75,77 +75,83 @@ async def chat_stream(
         merged_state: dict[str, Any] = dict(initial_state)
         approval_payload: dict[str, Any] | None = None
 
-        async for chunk in graph.astream(initial_state, config=config, stream_mode="updates"):
-            for node_name, update in chunk.items():
-                if node_name == "__interrupt__":
-                    interrupt_items = update if isinstance(update, (list, tuple)) else [update]
-                    if interrupt_items:
-                        raw_val = getattr(interrupt_items[0], "value", interrupt_items[0])
-                        approval_payload = (
-                            raw_val if isinstance(raw_val, dict) else {"detail": str(raw_val)}
-                        )
-                    continue
-
-                yield _format_sse("node_start", {"node": node_name, "thread_id": thread_id})
-                if isinstance(update, dict):
-                    merged_state.update(update)
-                    for tool_name in update.get("tools_called", []):
-                        if tool_name not in emitted_tools:
-                            emitted_tools.add(tool_name)
-                            yield _format_sse(
-                                "tool_call",
-                                {"tool": tool_name, "thread_id": thread_id},
+        try:
+            async for chunk in graph.astream(initial_state, config=config, stream_mode="updates"):
+                for node_name, update in chunk.items():
+                    if node_name == "__interrupt__":
+                        interrupt_items = update if isinstance(update, (list, tuple)) else [update]
+                        if interrupt_items:
+                            raw_val = getattr(interrupt_items[0], "value", interrupt_items[0])
+                            approval_payload = (
+                                raw_val if isinstance(raw_val, dict) else {"detail": str(raw_val)}
                             )
+                        continue
 
-        final_answer = str(merged_state.get("final_answer", ""))
-        if final_answer:
-            # Stream answer in clean word-group chunks for smooth SSE UX
-            chunk_size = 64
-            for i in range(0, len(final_answer), chunk_size):
-                yield _format_sse("token", {"text": final_answer[i : i + chunk_size]})
+                    yield _format_sse("node_start", {"node": node_name, "thread_id": thread_id})
+                    if isinstance(update, dict):
+                        merged_state.update(update)
+                        for tool_name in update.get("tools_called", []):
+                            if tool_name not in emitted_tools:
+                                emitted_tools.add(tool_name)
+                                yield _format_sse(
+                                    "tool_call",
+                                    {"tool": tool_name, "thread_id": thread_id},
+                                )
 
-        if approval_payload is not None:
+            final_answer = str(merged_state.get("final_answer", ""))
+            if final_answer:
+                chunk_size = 64
+                for i in range(0, len(final_answer), chunk_size):
+                    yield _format_sse("token", {"text": final_answer[i : i + chunk_size]})
+
+            if approval_payload is not None:
+                yield _format_sse(
+                    "approval_required",
+                    {
+                        "thread_id": thread_id,
+                        **approval_payload,
+                    },
+                )
+
+            latency_ms = int((time.perf_counter() - started) * 1000)
+            async with container.session_factory() as session:
+                await create_audit_log(
+                    session,
+                    thread_id=thread_id,
+                    user_id=body.user_id,
+                    user_role=role,
+                    query_redacted=str(merged_state.get("sanitized_query", body.query)),
+                    tools_called=list(merged_state.get("tools_called", [])),
+                    llm_provider=str(merged_state.get("llm_provider", "")),
+                    cache_hit=bool(merged_state.get("cache_hit", False)),
+                    latency_ms=latency_ms,
+                    approval_status=merged_state.get("approval_status"),
+                )
+
             yield _format_sse(
-                "approval_required",
+                "done",
                 {
                     "thread_id": thread_id,
-                    **approval_payload,
+                    "intent": merged_state.get("intent", "unknown"),
+                    "llm_provider": merged_state.get("llm_provider", ""),
+                    "fallback_used": bool(merged_state.get("fallback_used", False)),
+                    "pii_masked_count": int(merged_state.get("pii_masked_count", 0)),
+                    "retry_count": int(merged_state.get("retry_count", 0)),
+                    "tools_called": list(merged_state.get("tools_called", [])),
+                    "citations": list(merged_state.get("citations", [])),
+                    "risk_report": merged_state.get("risk_report") or [],
+                    "sql_results": list(merged_state.get("sql_results", [])),
+                    "requires_approval": approval_payload is not None,
+                    "approval_status": merged_state.get("approval_status"),
+                    "latency_ms": latency_ms,
                 },
             )
-
-        latency_ms = int((time.perf_counter() - started) * 1000)
-        async with container.session_factory() as session:
-            await create_audit_log(
-                session,
-                thread_id=thread_id,
-                user_id=body.user_id,
-                user_role=role,
-                query_redacted=str(merged_state.get("sanitized_query", body.query)),
-                tools_called=list(merged_state.get("tools_called", [])),
-                llm_provider=str(merged_state.get("llm_provider", "")),
-                cache_hit=bool(merged_state.get("cache_hit", False)),
-                latency_ms=latency_ms,
-                approval_status=merged_state.get("approval_status"),
+        except Exception as exc:
+            logger.error("chat_stream_error", thread_id=thread_id, error=str(exc))
+            yield _format_sse(
+                "error",
+                {"thread_id": thread_id, "detail": f"Agent execution failed: {exc}"},
             )
-
-        yield _format_sse(
-            "done",
-            {
-                "thread_id": thread_id,
-                "intent": merged_state.get("intent", "unknown"),
-                "llm_provider": merged_state.get("llm_provider", ""),
-                "fallback_used": bool(merged_state.get("fallback_used", False)),
-                "pii_masked_count": int(merged_state.get("pii_masked_count", 0)),
-                "retry_count": int(merged_state.get("retry_count", 0)),
-                "tools_called": list(merged_state.get("tools_called", [])),
-                "citations": list(merged_state.get("citations", [])),
-                "risk_report": merged_state.get("risk_report") or [],
-                "sql_results": list(merged_state.get("sql_results", [])),
-                "requires_approval": approval_payload is not None,
-                "approval_status": merged_state.get("approval_status"),
-                "latency_ms": latency_ms,
-            },
-        )
 
     return StreamingResponse(
         event_generator(),

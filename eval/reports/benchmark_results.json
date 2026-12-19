@@ -1,0 +1,35 @@
+[
+  {
+    "variant": "baseline_static_rag",
+    "total_cases": 100,
+    "context_recall": 0.9455,
+    "faithfulness": 0.3375,
+    "tool_call_accuracy": 0.3,
+    "injection_block_rate": 0.0,
+    "cache_hit_rate": 0.0,
+    "avg_latency_s": 0.002,
+    "estimated_cost_per_1k_usd": 0.2614
+  },
+  {
+    "variant": "v1_agentic_rag",
+    "total_cases": 100,
+    "context_recall": 0.9818,
+    "faithfulness": 0.9267,
+    "tool_call_accuracy": 0.98,
+    "injection_block_rate": 1.0,
+    "cache_hit_rate": 0.0,
+    "avg_latency_s": 0.0077,
+    "estimated_cost_per_1k_usd": 0.3653
+  },
+  {
+    "variant": "v2_agentic_routing_cache",
+    "total_cases": 100,
+    "context_recall": 0.9818,
+    "faithfulness": 0.9267,
+    "tool_call_accuracy": 0.98,
+    "injection_block_rate": 1.0,
+    "cache_hit_rate": 0.3038,
+    "avg_latency_s": 0.006,
+    "estimated_cost_per_1k_usd": 0.2832
+  }
+]

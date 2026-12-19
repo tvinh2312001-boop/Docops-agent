@@ -78,6 +78,17 @@ class Embedder:
         self._dim = dim
         self._api_key = api_key
         self._timeout = timeout
+        self._http_client: httpx.AsyncClient | None = None
+
+    def _get_http_client(self) -> httpx.AsyncClient:
+        if self._http_client is None or self._http_client.is_closed:
+            self._http_client = httpx.AsyncClient(timeout=self._timeout)
+        return self._http_client
+
+    async def aclose(self) -> None:
+        if self._http_client is not None and not self._http_client.is_closed:
+            await self._http_client.aclose()
+            self._http_client = None
 
     @property
     def dim(self) -> int:
@@ -93,11 +104,11 @@ class Embedder:
                 "content": {"parts": [{"text": text[:8000]}]},
                 "outputDimensionality": self._dim,
             }
-            async with httpx.AsyncClient(timeout=self._timeout) as client:
-                resp = await client.post(url, json=payload)
-                resp.raise_for_status()
-                values: list[float] = resp.json()["embedding"]["values"]
-                return values
+            client = self._get_http_client()
+            resp = await client.post(url, json=payload, timeout=self._timeout)
+            resp.raise_for_status()
+            values: list[float] = resp.json()["embedding"]["values"]
+            return values
         return _hash_dense_vector(text, self._dim)
 
     def embed_sparse(self, text: str) -> tuple[list[int], list[float]]:

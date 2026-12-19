@@ -25,6 +25,7 @@ class QdrantVectorStore:
         self._client = client
         self._embedder = embedder
         self._collection = collection_name
+        self._collection_ready = False
 
     def _ensure_collection_sync(self) -> None:
         if self._client.collection_exists(self._collection):
@@ -43,7 +44,10 @@ class QdrantVectorStore:
         )
 
     async def ensure_collection(self) -> None:
+        if self._collection_ready:
+            return
         await asyncio.to_thread(self._ensure_collection_sync)
+        self._collection_ready = True
 
     async def check_health(self) -> bool:
         try:
@@ -92,6 +96,22 @@ class QdrantVectorStore:
                 )
             )
 
+        # Remove stale chunks from prior versions of the same doc_id before upserting
+        await asyncio.to_thread(
+            self._client.delete,
+            collection_name=self._collection,
+            points_selector=models.FilterSelector(
+                filter=models.Filter(
+                    must=[
+                        models.FieldCondition(
+                            key="doc_id",
+                            match=models.MatchValue(value=doc_id),
+                        )
+                    ]
+                )
+            ),
+            wait=True,
+        )
         await asyncio.to_thread(
             self._client.upsert,
             collection_name=self._collection,

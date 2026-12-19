@@ -213,9 +213,9 @@ docops-agent/
 
 > *Cập nhật mục này mỗi khi hoàn thành một Phase hoặc mốc quan trọng để cuộc hội thoại mới biết chính xác cần làm tiếp từ đâu.*
 
-* **Phase hiện tại:** `Phase 2 — Hoàn thành (sẵn sàng chuyển sang Phase 3)`
-* **Cloud mục tiêu dự kiến:** Chưa chốt cuối cùng (*ưu tiên GCP Cloud Run hoặc AWS ECS/EC2 — sẽ chốt trước Phase 4*)
+* **Phase hiện tại:** `Phase 3 — Hoàn thành (đang chuyển sang Phase 4)`
+* **Cloud mục tiêu dự kiến:** **GCP Cloud Run** (Artifact Registry + GCS + Cloud Run, kèm manifests K8s portable cho cả GCP/AWS)
 * **Việc tiếp theo cần làm ngay:**
-  1. Điền API keys thật (`GEMINI_API_KEY`, `GROQ_API_KEY`, `LANGFUSE_*`) vào `.env` khi sẵn sàng chạy benchmark Cloud LLM thật.
-  2. Xây dựng Golden Evaluation Dataset 80–100 câu (`eval/dataset/golden_qa.jsonl`) cho 4 nhóm bài toán.
-  3. Thêm profile `mlops` (MLflow) vào `docker-compose.yml`, chạy 3 vòng thực nghiệm so sánh (`Baseline -> V1 -> V2`) và Locust load test.
+  1. Đóng gói multi-stage `Dockerfile` gọn nhẹ cho Cloud (dùng Embedding API, không kéo PyTorch/GPU image).
+  2. Xây dựng IaC Terraform (`infra/terraform/`), Kubernetes manifests (`infra/k8s/`), 3 GitHub Actions workflows (`ci.yml`, `eval-gate.yml`, `cd.yml`).
+  3. Tích hợp Observability: Langfuse Cloud tracer hook, `/metrics` Prometheus endpoint, và `prometheus` + `grafana` trong profile `mlops`.

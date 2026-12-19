@@ -36,6 +36,8 @@ dev = [
     "pre-commit>=4.0.0",
     "fakeredis>=2.26.0",
     "aiosqlite>=0.20.0",
+    "mlflow-skinny>=2.18.0",
+    "locust>=2.32.0",
 ]
 
 [build-system]
@@ -48,7 +50,7 @@ packages = ["src"]
 [tool.ruff]
 target-version = "py311"
 line-length = 100
-src = ["src", "tests", "scripts"]
+src = ["src", "tests", "scripts", "eval"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
@@ -59,6 +61,8 @@ known-first-party = ["src"]
 
 [tool.ruff.lint.per-file-ignores]
 "scripts/generate_mock_docs.py" = ["E501"]
+"scripts/generate_golden_dataset.py" = ["E501"]
+"eval/run_eval.py" = ["E402", "E501"]
 
 [tool.mypy]
 python_version = "3.12"

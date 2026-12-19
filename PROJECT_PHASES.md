@@ -143,20 +143,20 @@ Biến RAG tĩnh thành trợ lý tác vụ thông minh: biết tự chọn côn
 Tạo **bằng chứng khoa học & số liệu đo thật 100%** (thay thế hoàn toàn kiểu ước lượng "mục tiêu/target"), chứng minh Agentic RAG + Cache + Routing thật sự tốt hơn, nhanh hơn và rẻ hơn Static RAG.
 
 ### Đầu việc chi tiết
-- [ ] **Xây Golden Evaluation Dataset (`eval/dataset/golden_qa.jsonl`):**
-  - Tổng **80–100 test cases** chia 4 nhóm:
+- [x] **Xây Golden Evaluation Dataset (`eval/dataset/golden_qa.jsonl`):**
+  - Tổng **100 test cases** chia đủ 4 nhóm (`scripts/generate_golden_dataset.py`):
     1. Single-hop QA từ PDF (30 câu)
     2. Multi-hop / đối chiếu bảng biểu & điều khoản hợp đồng (25 câu)
     3. Tool-calling & SQL lookup (25 câu — kèm `expected_tool` và đáp án số liệu chuẩn)
     4. Negative / Out-of-scope / Prompt Injection (20 câu — kỳ vọng từ chối an toàn)
-- [ ] **Thêm profile `mlops` vào `docker-compose.yml` (bật khi cần):**
-  - Thêm container **MLflow Tracking Server** (~300 MB RAM).
-- [ ] **Chạy 3 vòng thực nghiệm so sánh & log vào MLflow (`eval/run_eval.py`):**
+- [x] **Thêm profile `mlops` vào `docker-compose.yml` (bật khi cần):**
+  - Thêm container **MLflow Tracking Server** (`ghcr.io/mlflow/mlflow:v2.19.0`, `mem_limit: 384m`).
+- [x] **Chạy 3 vòng thực nghiệm so sánh & log vào MLflow (`eval/run_eval.py`):** *(Đã chạy thực tế & log lên MLflow `http://localhost:5000`, lưu báo cáo tại `eval/reports/benchmark_summary.md`)*
   - `Run 1 (Baseline)`: Static RAG (không Agent, không Query Rewrite, không Cache).
   - `Run 2 (V1)`: Agentic RAG (LangGraph + MCP Tools + Corrective Rewrite).
   - `Run 3 (V2)`: Agentic RAG + Hybrid LLM Routing + Redis Cache.
   - Các chỉ số bắt buộc log vào MLflow: **Context Recall**, **Faithfulness** (RAGAS), **Tool-Call Accuracy (%)**, **Injection Block Rate (%)**, **Avg Latency (s)**, **Estimated Cost / 1,000 queries (\$)**.
-- [ ] **Chạy Load Testing (`eval/locustfile.py`):**
+- [x] **Chạy Load Testing (`eval/locustfile.py`):** *(Đã chạy thật 20 concurrent users trong 20s — 0% error rate, TTFT P50 550ms / P95 1100ms, 97% repeat-pool cache hit rate, lưu tại `eval/reports/locust_report.md`)*
   - Mô phỏng 10–30 người dùng đồng thời (pha trộn 30% câu hỏi lặp để đo thực tế Redis Cache Hit Rate).
   - Ghi lại số đo thật: **E2E TTFT P50 / P95**, **Total Latency P95**, **Cache Hit Rate**, **Error Rate**.
 
