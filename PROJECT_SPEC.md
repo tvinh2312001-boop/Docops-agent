@@ -213,9 +213,9 @@ docops-agent/
 
 > *Cập nhật mục này mỗi khi hoàn thành một Phase hoặc mốc quan trọng để cuộc hội thoại mới biết chính xác cần làm tiếp từ đâu.*
 
-* **Phase hiện tại:** `Phase 3 — Hoàn thành (đang chuyển sang Phase 4)`
-* **Cloud mục tiêu dự kiến:** **GCP Cloud Run** (Artifact Registry + GCS + Cloud Run, kèm manifests K8s portable cho cả GCP/AWS)
+* **Phase hiện tại:** `Phase 4 — Hoàn thành hạ tầng, Container, CI/CD Eval Gate & Observability (sẵn sàng deploy Cloud thật & Phase 5)`
+* **Cloud mục tiêu dự kiến:** **GCP Cloud Run** (`infra/terraform/` + `.github/workflows/cd.yml` sẵn sàng `terraform apply`)
 * **Việc tiếp theo cần làm ngay:**
-  1. Đóng gói multi-stage `Dockerfile` gọn nhẹ cho Cloud (dùng Embedding API, không kéo PyTorch/GPU image).
-  2. Xây dựng IaC Terraform (`infra/terraform/`), Kubernetes manifests (`infra/k8s/`), 3 GitHub Actions workflows (`ci.yml`, `eval-gate.yml`, `cd.yml`).
-  3. Tích hợp Observability: Langfuse Cloud tracer hook, `/metrics` Prometheus endpoint, và `prometheus` + `grafana` trong profile `mlops`.
+  1. Push repo lên GitHub public, cấu hình GCP Secrets (`GCP_PROJECT_ID`, `GCP_WIF_PROVIDER`, `GCP_SERVICE_ACCOUNT`) và chạy `terraform apply` để có URL Cloud Run live.
+  2. Điền key thật (`GEMINI_API_KEY`, `GROQ_API_KEY`, `LANGFUSE_*`) để chụp ảnh dashboard thực tế (MLflow, Grafana, Langfuse, GitHub Actions Eval Gate).
+  3. Bước sang **Phase 5**: hoàn thiện bài trình bày Portfolio, quay video demo 2–3 phút và cập nhật CV.

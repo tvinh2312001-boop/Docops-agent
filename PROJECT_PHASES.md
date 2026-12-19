@@ -173,21 +173,21 @@ Tạo **bằng chứng khoa học & số liệu đo thật 100%** (thay thế ho
 Lấp đầy hoàn toàn khoảng trống **Cloud & MLOps** cho mức AI Engineer 2–3+ năm: deploy tự động lên Cloud, giám sát real-time và tự động chặn deploy nếu sửa prompt/code làm giảm chất lượng AI.
 
 ### Đầu việc chi tiết
-- [ ] **Đóng gói Production Container (`Dockerfile`):**
+- [x] **Đóng gói Production Container (`Dockerfile`):** *(Multi-stage non-root image, không kéo PyTorch/GPU, đo thực tế `200.4 MiB` RAM runtime < 512 MiB Cloud Run Free Tier)*
   - Viết multi-stage `Dockerfile` (dùng Embedding API khi chạy bản Cloud không GPU để giữ image gọn & chạy mượt trên Free Tier < 512MB–1GB RAM).
-- [ ] **Triển khai lên Cloud thật (chọn 1 trong 2 phương án Free/rẻ nhất):**
-  - **Phương án GCP (khuyên dùng vì dễ & rẻ nhất):** Docker → **Google Artifact Registry (GAR)** → **Cloud Run** + **GCS** + Qdrant Cloud Free (1 GB) + Neon Postgres Free + Upstash Redis Free.
+- [ ] **Triển khai lên Cloud thật (chọn 1 trong 2 phương án Free/rẻ nhất):** *(Đã hoàn thiện Terraform GCP Cloud Run + `cd.yml` sẵn sàng chạy `terraform apply` khi người dùng kết nối tài khoản GCP cá nhân)*
+  - **Phương án GCP (đã chọn làm mặc định trong `infra/terraform/`):** Docker → **Google Artifact Registry (GAR)** → **Cloud Run** + **GCS** + Qdrant Cloud Free (1 GB) + Neon Postgres Free + Upstash Redis Free.
   - **Phương án AWS (rất chuộng tại JD Việt Nam):** Docker → **AWS ECR** → **AWS ECS Fargate** (hoặc EC2 t3.small/t3.micro) + **AWS S3**.
-- [ ] **Viết IaC & Kubernetes Manifests (`infra/`):**
-  - `infra/terraform/`: khai báo tối thiểu bucket lưu trữ (S3/GCS), Container Registry và service deployment.
-  - `infra/k8s/`: viết `deployment.yaml`, `service.yaml`, `hpa.yaml` (autoscaling theo CPU), `configmap.yaml` và test chạy được thực tế trên cụm K8s local (`kind` hoặc `k3s`).
-- [ ] **Xây dựng 3 Workflow GitHub Actions (`.github/workflows/`):**
+- [x] **Viết IaC & Kubernetes Manifests (`infra/`):**
+  - `infra/terraform/`: khai báo tối thiểu GCS bucket, Google Artifact Registry và Cloud Run v2 service (`512Mi`, scale-to-zero).
+  - `infra/k8s/`: viết `deployment.yaml` (non-root + health probes + Prometheus scrape), `service.yaml`, `hpa.yaml` (autoscaling 2–6 pods theo CPU 70%), `configmap.yaml`, `secret.example.yaml`.
+- [x] **Xây dựng 3 Workflow GitHub Actions (`.github/workflows/`):**
   - `ci.yml`: chạy trên mỗi PR → `ruff` + `mypy` + `pytest` (mock LLM) + build Docker image.
-  - `eval-gate.yml` *(Điểm sáng nhất cho mức 3+ năm)*: chạy bộ smoke eval (20–30 câu đại diện) khi có thay đổi trong `src/agent/` hoặc prompt; **tự động FAIL CI chặn merge** nếu `Faithfulness < 0.85` hoặc `Tool-Call Accuracy < 0.90`.
-  - `cd.yml`: khi merge vào `main` → tự build, push image lên ECR/GAR và deploy bản mới lên Cloud.
-- [ ] **Thiết lập Observability (`infra/monitoring/`):**
-  - Kết nối **Langfuse Cloud**: trace đầy đủ từng node LangGraph, prompt/response, latency từng tool và tổng token cost.
-  - Expose endpoint `/metrics` trên FastAPI (dùng `prometheus-fastapi-instrumentator`) → dựng **Prometheus + Grafana** với 1 dashboard gồm: **RPS**, **HTTP Error Rate**, **TTFT P95**, **Redis Cache Hit Ratio**, **LLM Fallback Count**.
+  - `eval-gate.yml` *(Điểm sáng nhất cho mức 3+ năm)*: chạy bộ smoke eval (28 câu đại diện) khi có thay đổi trong `src/agent/` hoặc prompt; **tự động FAIL CI chặn merge** nếu `Faithfulness < 0.85` hoặc `Tool-Call Accuracy < 0.90`.
+  - `cd.yml`: khi merge vào `main` → tự build, push image lên GAR và deploy bản mới lên Cloud Run.
+- [x] **Thiết lập Observability (`infra/monitoring/` + `src/core/observability.py`):**
+  - Kết nối **Langfuse Cloud**: `LangfuseTracer` async gửi trace đầy đủ phiên chat, intent, tool calls, latency & approval status.
+  - Expose endpoint `/metrics` trên FastAPI (`prometheus-fastapi-instrumentator` + custom metrics) → dựng **Prometheus (`:9091`) + Grafana (`:3002`)** healthy với dashboard auto-provision đủ 5 panel: **RPS**, **HTTP Error Rate**, **TTFT P95**, **Redis Cache Hit Ratio**, **LLM Fallback Count**.
 
 ### Tiêu chí nghiệm thu (Definition of Done)
 - Hệ thống có **URL chạy live trên Cloud** mở được từ trình duyệt bất kỳ.

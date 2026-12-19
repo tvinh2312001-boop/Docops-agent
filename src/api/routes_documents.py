@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 
 from src.api.deps import AppContainer, get_container
 from src.core.logging import get_logger
+from src.core.observability import record_cache_outcome
 from src.core.security import normalize_department, normalize_roles, validate_user_role
 from src.db.repositories import create_ingestion_job, get_ingestion_job
 
@@ -186,6 +187,7 @@ async def search_documents(
         version=cache_version,
     )
     if cached is not None:
+        record_cache_outcome(hit=True)
         return SearchResponse(
             user_role=role,
             cache_hit=True,
@@ -193,6 +195,7 @@ async def search_documents(
             results=cached,
         )
 
+    record_cache_outcome(hit=False)
     hits = await container.vector_store.hybrid_search(
         query=body.query,
         user_role=role,

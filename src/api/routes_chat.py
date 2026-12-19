@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 
 from src.api.deps import AppContainer, get_container
 from src.core.logging import get_logger
+from src.core.observability import record_chat_ttft, record_guardrail_block
 from src.core.security import validate_user_role
 from src.db.repositories import create_audit_log
 
@@ -100,9 +101,14 @@ async def chat_stream(
 
             final_answer = str(merged_state.get("final_answer", ""))
             if final_answer:
+                record_chat_ttft(time.perf_counter() - started)
                 chunk_size = 64
                 for i in range(0, len(final_answer), chunk_size):
                     yield _format_sse("token", {"text": final_answer[i : i + chunk_size]})
+
+            intent = str(merged_state.get("intent", "unknown"))
+            if intent == "blocked":
+                record_guardrail_block(intent)
 
             if approval_payload is not None:
                 yield _format_sse(
@@ -124,6 +130,21 @@ async def chat_stream(
                     tools_called=list(merged_state.get("tools_called", [])),
                     llm_provider=str(merged_state.get("llm_provider", "")),
                     cache_hit=bool(merged_state.get("cache_hit", False)),
+                    latency_ms=latency_ms,
+                    approval_status=merged_state.get("approval_status"),
+                )
+
+            langfuse = container.extra.get("langfuse")
+            if langfuse is not None:
+                await langfuse.trace_chat_turn(
+                    thread_id=thread_id,
+                    user_id=body.user_id,
+                    user_role=role,
+                    query_redacted=str(merged_state.get("sanitized_query", body.query)),
+                    intent=intent,
+                    tools_called=list(merged_state.get("tools_called", [])),
+                    llm_provider=str(merged_state.get("llm_provider", "")),
+                    fallback_used=bool(merged_state.get("fallback_used", False)),
                     latency_ms=latency_ms,
                     approval_status=merged_state.get("approval_status"),
                 )

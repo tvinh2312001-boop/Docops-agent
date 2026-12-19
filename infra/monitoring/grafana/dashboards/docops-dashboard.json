@@ -1,0 +1,76 @@
+{
+  "uid": "docops-agent-overview",
+  "title": "DocOps-Agent — Production Observability",
+  "tags": ["docops-agent", "llm", "fastapi", "rag"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Requests Per Second (RPS)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [
+        {
+          "expr": "sum(rate(http_requests_total{job=\"docops-api\"}[1m]))",
+          "legendFormat": "Total RPS"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "HTTP Error Rate (%)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [
+        {
+          "expr": "100 * sum(rate(http_requests_total{job=\"docops-api\",status=~\"5..\"}[5m])) / clamp_min(sum(rate(http_requests_total{job=\"docops-api\"}[5m])), 0.001)",
+          "legendFormat": "5xx Error %"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "E2E Chat TTFT P95 (s)",
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(docops_chat_ttft_seconds_bucket[5m])) by (le))",
+          "legendFormat": "TTFT P95 (s)"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Redis Cache Hit Ratio (%)",
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [
+        {
+          "expr": "100 * sum(docops_cache_requests_total{outcome=\"hit\"}) / clamp_min(sum(docops_cache_requests_total), 1)",
+          "legendFormat": "Cache Hit %"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "LLM Fallback Count (Gemini -> Groq)",
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [
+        {
+          "expr": "sum(docops_llm_fallback_total)",
+          "legendFormat": "Fallback Events"
+        }
+      ]
+    }
+  ]
+}

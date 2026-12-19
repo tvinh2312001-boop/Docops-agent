@@ -11,6 +11,7 @@ import httpx
 
 from src.core.config import Settings
 from src.core.logging import get_logger
+from src.core.observability import record_llm_fallback
 
 logger = get_logger(__name__)
 
@@ -192,6 +193,7 @@ class HybridLLMRouter:
                     timeout,
                 )
             self.fallback_count += 1
+            record_llm_fallback(from_provider="gemini", to_provider="groq")
             logger.info(
                 "llm_fallback_succeeded",
                 fallback_provider="groq",

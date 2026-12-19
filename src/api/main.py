@@ -12,6 +12,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request, Response, status
 from fastapi.responses import FileResponse, JSONResponse
+from prometheus_fastapi_instrumentator import Instrumentator
 
 from src.api.deps import AppContainer, build_container, close_container
 from src.api.routes_chat import router as chat_router
@@ -125,6 +126,10 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
 
     app.include_router(documents_router)
     app.include_router(chat_router)
+    Instrumentator(
+        should_group_status_codes=False,
+        excluded_handlers=["/metrics", "/health"],
+    ).instrument(app).expose(app, endpoint="/metrics", include_in_schema=False)
     return app
 
 

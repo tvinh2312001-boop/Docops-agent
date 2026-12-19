@@ -1,0 +1,13 @@
+# Copy to terraform.tfvars (NEVER commit real secrets)
+project_id            = "your-gcp-project-id"
+region                = "asia-southeast1"
+image_tag             = "latest"
+database_url          = "postgresql+asyncpg://user:pass@ep-demo.neon.tech/docops"
+database_readonly_url = "postgresql+asyncpg://ro_user:ro_pass@ep-demo.neon.tech/docops"
+redis_url             = "rediss://default:token@demo.upstash.io:6379"
+qdrant_url            = "https://your-cluster.cloud.qdrant.io:6333"
+qdrant_api_key        = ""
+gemini_api_key        = ""
+groq_api_key          = ""
+langfuse_public_key   = ""
+langfuse_secret_key   = ""

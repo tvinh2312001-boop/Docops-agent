@@ -2,32 +2,37 @@
 
 > Tài liệu này được cập nhật cộng dồn sau mỗi Phase để mô tả chính xác mọi thành phần đang hoạt động mà không cần đọc code.
 
-## 1. Sơ Đồ Kiến Trúc Tổng Quan (Tính đến Phase 3)
+## 1. Sơ Đồ Kiến Trúc Tổng Quan (Tính đến Phase 4 — Production Cloud + MLOps)
 
 ```mermaid
 flowchart TD
     UI["Demo UI (ui/index.html -> /ui)\nSSE Timeline + Risk Table + HITL"]
-    LOCUST["Locust Load Test (eval/locustfile.py)\n20 Concurrent Users + 30% Repeat Mix"]
-    EVAL["Eval Pipeline (eval/run_eval.py)\n100 Golden Cases: Baseline vs V1 vs V2 + Eval Gate"]
+    GHA["GitHub Actions CI/CD\nci.yml | eval-gate.yml | cd.yml"]
+    GAR["Google Artifact Registry (GAR)\nMulti-stage Image (~200MiB runtime)"]
 
-    API["FastAPI Gateway (src/api/main.py)\nRequest-ID + Rate Limiter + SSE + HITL"]
-    REDIS[("Redis 7 (192MB)\nCache + Rate Limit + ARQ Queue")]
-    MINIO[("MinIO S3 (384MB)\nRaw PDF Storage")]
-    WORKER["ARQ Worker (src/ingestion/worker.py)\nDocling + Chunker + Embedder"]
-    QDRANT[("Qdrant (512MB)\nHybrid Dense + BM25 + ACL")]
-    PG[("PostgreSQL 16 (384MB)\nBusiness Tables + docops_readonly + Checkpoints + Audit")]
+    API["FastAPI Gateway (Cloud Run / K8s HPA 2..6)\nRequest-ID + Rate Limit + /health + /metrics"]
+    REDIS[("Redis / Upstash\nCache + Rate Limit + ARQ Queue")]
+    OBJ[("MinIO Local / GCS Bucket\nRaw PDF Storage")]
+    WORKER["ARQ Worker (Local Docling / Cloud pypdf)\nChunker + Embedding API"]
+    QDRANT[("Qdrant / Qdrant Cloud\nHybrid Dense + BM25 + ACL")]
+    PG[("PostgreSQL / Neon\n4 Business Tables + docops_readonly\n+ Checkpoints + audit_logs")]
 
-    LG["LangGraph StateGraph (src/agent/graph.py)\nGuardrail -> Router -> MCP Agent -> Corrective RAG -> HITL"]
-    MCP["MCP Tool Server (src/mcp_server/server.py)\nsearch_enterprise_docs | query_contract_db | extract_contract_risks"]
-    LLM["Hybrid LLM Router (src/agent/llm_router.py)\nLight/Strong: Gemini Primary -> Groq Fallback"]
-    MLF[("MLflow Server (profile mlops, 384MB)\nExperiment Tracking & Benchmark Runs")]
+    LG["LangGraph StateGraph\nGuardrail -> Router -> MCP Agent -> Corrective RAG -> HITL"]
+    MCP["MCP Tool Server (3 Tools)\nRAG | Read-Only SQL | Pydantic Risk Extractor"]
+    LLM["Hybrid LLM Router\nLight/Strong: Gemini Primary -> Groq Fallback"]
 
+    LF["Langfuse Cloud Free Tier\nTraces + Tool Calls + Latency"]
+    PROM["Prometheus (:9091)\nScrapes /metrics"]
+    GRAF["Grafana (:3002)\n5-Panel Production Dashboard"]
+    MLF["MLflow (:5000, profile mlops)\nExperiment Tracking (Baseline -> V1 -> V2)"]
+
+    GHA -->|"Eval Gate PASS -> Build & Push"| GAR
+    GAR -->|"Deploy"| API
     UI --> API
-    LOCUST -->|"HTTP + SSE Load"| API
     API --> REDIS
-    API --> MINIO
+    API --> OBJ
     REDIS --> WORKER
-    WORKER --> MINIO
+    WORKER --> OBJ
     WORKER --> QDRANT
     WORKER --> PG
 
@@ -38,43 +43,47 @@ flowchart TD
     LG <--> LLM
     LG -.->|"AsyncPostgresSaver"| PG
 
-    EVAL -->|"Run 1/2/3 & Gate"| LG
-    EVAL -->|"Log Metrics & Params"| MLF
+    API -.->|"Async Batch Trace"| LF
+    PROM -->|"GET /metrics"| API
+    GRAF --> PROM
+    GHA -.->|"eval/run_eval.py"| MLF
 ```
 
-## 2. Luồng Thực Nghiệm Đánh Giá, MLflow Tracking & Locust Load Test (Phase 3)
+## 2. Luồng CI/CD Automated Eval Gate & Observability (Phase 4)
 
 ```mermaid
 sequenceDiagram
-    participant Dev as Engineer / CI Runner
-    participant Eval as eval/run_eval.py
-    participant Sys as DocOps Harness (Qdrant + SQL + Redis + LangGraph)
-    participant MLF as MLflow Tracking Server (:5000)
-    participant Loc as Locust (20 Users)
-    participant API as Live FastAPI + Docker Core
+    participant Dev as Developer (PR)
+    participant CI as GitHub Actions (ci.yml + eval-gate.yml)
+    participant CD as GitHub Actions (cd.yml)
+    participant Cloud as GCP Artifact Registry + Cloud Run
+    participant Prom as Prometheus + Grafana
+    participant LF as Langfuse Cloud
 
-    Dev->>Eval: Chạy --mode full trên 100 câu (golden_qa.jsonl + 30% repeat)
-    loop 3 Variants (Baseline -> V1 -> V2)
-        Eval->>Sys: Thực thi từng câu hỏi, đo Recall/Faithfulness/Tools/Injection/Latency/Cost
-        Sys-->>Eval: Kết quả thật từng variant
-        Eval->>MLF: mlflow.start_run() + log_params() + log_metrics()
+    Dev->>CI: Mở Pull Request sửa src/agent/ hoặc prompt
+    CI->>CI: ruff check + mypy src + pytest (22 tests) + docker build
+    CI->>CI: eval/run_eval.py --mode gate (28 câu phân tầng)
+    alt Faithfulness < 0.85 hoặc Tool-Call < 0.90 hoặc Block < 0.95
+        CI-->>Dev: FAIL CI — Chặn merge tự động
+    else Eval Gate PASS
+        CI-->>Dev: PASS — Cho phép merge vào main
+        Dev->>CD: Merge PR vào main
+        CD->>Cloud: Build & Push multi-stage image -> Deploy Cloud Run (512Mi)
     end
-    Eval-->>Dev: Xuất eval/reports/benchmark_summary.md & benchmark_results.json
 
-    Dev->>Loc: locust --headless -u 20 -r 5 -t 20s
-    Loc->>API: Gửi hỗn hợp Search (30% lặp Redis Cache) + SSE Chat Stream
-    API-->>Loc: Trả kết quả + SSE TTFT P50/P95 + cache_hit
-    Loc-->>Dev: Xuất eval/reports/locust_report.md (0% error rate)
+    Cloud-->>Prom: Expose /metrics (RPS, 5xx, TTFT P95, Cache Hit Ratio, LLM Fallback)
+    Cloud-->>LF: Gửi async trace batch cho từng phiên chat/HITL
 ```
 
-## 3. Vai Trò Các Module Trong Dự Án
+## 3. Vai Trò Toàn Bộ Module Trong Dự Án
 
 | Thư mục / Module | Phase | Vai trò |
 | :--- | :---: | :--- |
-| `src/core/` (`config`, `logging`, `security`, `cache`, `rate_limit`) | 0–1 | Cấu hình `pydantic-settings`, JSON logging, whitelist ACL, Redis versioned cache `O(1)` và rate limiter. |
+| `src/core/` (`config`, `logging`, `security`, `cache`, `rate_limit`, `observability`) | 0–4 | Cấu hình, JSON logging, ACL, Redis cache `O(1)`, rate limiter, Prometheus metrics & Langfuse Cloud tracer. |
 | `src/db/` (`models`, `session`, `repositories`) | 1 | Async SQLAlchemy 2.0 ORM cho 6 bảng nghiệp vụ/hệ thống. |
-| `src/ingestion/` (`storage`, `parser`, `embeddings`, `vector_store`, `worker`) | 1 | MinIO/S3 async storage, Docling table-aware parser, Dense+Sparse BM25 embeddings, Qdrant Hybrid RRF + ACL (tự xóa chunk cũ khi re-upload & cache trạng thái collection), ARQ worker. |
-| `src/mcp_server/` (`schemas`, `server`) | 2 | Official MCP 2.x `MCPServer` + 3 tools (`search_enterprise_docs`, `query_contract_db` read-only, `extract_contract_risks` Pydantic JSON). |
-| `src/agent/` (`guardrails`, `llm_router`, `state`, `graph`) | 2 | Prompt Injection + PII Masking, Hybrid LLM Router (tái sử dụng `httpx.AsyncClient`) + Fallback, LangGraph StateGraph (Corrective RAG max 2 vòng, Postgres HITL). |
-| `src/api/` (`main`, `deps`, `routes_documents`, `routes_chat`) & `ui/index.html` | 1–2 | FastAPI Gateway (có `event: error` trong SSE và `SelectorEventLoop` trên Windows) + Demo UI. |
-| `eval/` (`dataset/golden_qa.jsonl`, `run_eval.py`, `locustfile.py`, `reports/`) | 3 | Golden Dataset 100 câu, pipeline so sánh 3 runs + Eval Gate + MLflow logging + Locust load test. |
+| `src/ingestion/` (`storage`, `parser`, `embeddings`, `vector_store`, `worker`) | 1 | MinIO/S3 async storage, Docling/pypdf parser, Dense+Sparse BM25 embeddings, Qdrant Hybrid RRF + ACL, ARQ worker. |
+| `src/mcp_server/` (`schemas`, `server`) | 2 | Official MCP 2.x `MCPServer` + 3 tools (`search_enterprise_docs`, `query_contract_db` read-only, `extract_contract_risks`). |
+| `src/agent/` (`guardrails`, `llm_router`, `state`, `graph`) | 2 | Guardrails/PII, Hybrid LLM Router + Fallback, LangGraph StateGraph (Corrective RAG max 2 vòng, Postgres HITL). |
+| `src/api/` (`main`, `deps`, `routes_documents`, `routes_chat`) & `ui/index.html` | 1–4 | FastAPI Gateway (`/health`, `/metrics`, `/api/v1/*`, `/ui`). |
+| `eval/` (`dataset/golden_qa.jsonl`, `run_eval.py`, `locustfile.py`, `reports/`) | 3 | Golden Dataset 100 câu, pipeline eval MLflow + Eval Gate + Locust load test. |
+| `Dockerfile`, `infra/terraform/`, `infra/k8s/`, `infra/monitoring/`, `.github/workflows/` | 4 | Multi-stage Cloud container (`200.4 MiB` runtime RAM), GCP Cloud Run Terraform, K8s HPA, Prometheus + Grafana 5-panel dashboard & GitHub Actions CI/Eval-Gate/CD. |

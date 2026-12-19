@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: docops-agent-api
+  labels:
+    app: docops-agent
+spec:
+  type: ClusterIP
+  selector:
+    app: docops-agent
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8000
+      protocol: TCP

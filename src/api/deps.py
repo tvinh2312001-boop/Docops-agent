@@ -22,6 +22,7 @@ from src.agent.llm_router import HybridLLMRouter
 from src.core.cache import RetrievalCache
 from src.core.config import Settings
 from src.core.logging import get_logger
+from src.core.observability import LangfuseTracer
 from src.core.rate_limit import RateLimiter
 from src.db.session import create_engine_and_sessionmaker, init_db_schema
 from src.ingestion.embeddings import Embedder
@@ -165,6 +166,8 @@ async def build_container(settings: Settings) -> AppContainer:
         checkpointer=checkpointer,
     )
 
+    langfuse_tracer = LangfuseTracer(settings)
+
     return AppContainer(
         settings=settings,
         engine=engine,
@@ -182,12 +185,16 @@ async def build_container(settings: Settings) -> AppContainer:
             "mcp_toolset": toolset,
             "agent_graph": agent_graph,
             "pg_checkpoint_pool": pg_pool,
+            "langfuse": langfuse_tracer,
         },
     )
 
 
 async def close_container(container: AppContainer) -> None:
     """Gracefully close live connections on app shutdown."""
+    langfuse = container.extra.get("langfuse")
+    if langfuse is not None and hasattr(langfuse, "aclose"):
+        await langfuse.aclose()
     llm_router = container.extra.get("llm_router")
     if llm_router is not None and hasattr(llm_router, "aclose"):
         await llm_router.aclose()

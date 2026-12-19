@@ -1,0 +1,39 @@
+name: AI Eval Gate
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/agent/**"
+      - "src/mcp_server/**"
+      - "src/ingestion/**"
+      - "eval/**"
+      - ".github/workflows/eval-gate.yml"
+  workflow_dispatch:
+
+jobs:
+  automated-eval-gate:
+    name: Smoke Eval Gate (Faithfulness >= 0.85, Tools >= 0.90, Block >= 0.95)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        run: uv sync --frozen --dev
+
+      - name: Run Automated Eval Gate (blocks merge on quality regression)
+        run: |
+          uv run python eval/run_eval.py \
+            --mode gate \
+            --no-mlflow \
+            --min-faithfulness 0.85 \
+            --min-tool-accuracy 0.90 \
+            --min-injection-block 0.95
