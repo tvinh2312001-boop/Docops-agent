@@ -112,22 +112,22 @@ Giải quyết tình trạng upload nhiều hợp đồng PDF nặng làm treo A
 Biến RAG tĩnh thành trợ lý tác vụ thông minh: biết tự chọn công cụ (đọc PDF vs tra DB kế toán vs trích xuất bảng rủi ro), tự sửa lỗi khi tìm sai tài liệu, chặn Prompt Injection / lộ PII, và dừng chờ con người duyệt trước khi gửi cảnh báo.
 
 ### Đầu việc chi tiết
-- [ ] **Xây Hybrid LLM Router (`src/agent/llm_router.py`):**
+- [x] **Xây Hybrid LLM Router (`src/agent/llm_router.py`):**
   - Hỗ trợ routing theo độ phức tạp (câu đơn giản → model nhẹ/rẻ; câu phân tích hợp đồng/multi-hop → model mạnh).
   - Tự động **Fallback** (Primary lỗi 429/5xx/timeout → chuyển sang Fallback provider trong < 2s) và ghi nhận metric fallback.
-- [ ] **Xây MCP Tool Server (`src/mcp_server/`):**
+- [x] **Xây MCP Tool Server (`src/mcp_server/`):**
   - Tool 1 — `search_enterprise_docs(query, role, top_k)`: gọi Qdrant Hybrid Search + Rerank.
   - Tool 2 — `query_contract_db(question_or_params)`: truy vấn **read-only** PostgreSQL trên danh sách bảng/cột cho phép (`suppliers`, `contracts`, `penalty_history`, `invoices`), chặn tuyệt đối `INSERT/UPDATE/DELETE/DROP`.
   - Tool 3 — `extract_contract_risks(doc_id)`: ép trả về **Structured Output (Pydantic)** gồm `clause_title`, `risk_level (HIGH/MEDIUM/LOW)`, `reason`, `source_file`, `page_number`.
-- [ ] **Xây LangGraph StateGraph (`src/agent/graph.py`):**
+- [x] **Xây LangGraph StateGraph (`src/agent/graph.py`):**
   - `guardrail_node`: phát hiện Prompt Injection (rule-based + classifier nhẹ) và mask PII (SĐT, email, CCCD) trước khi gọi Cloud LLM.
   - `router_node`: phân loại intent (`simple_qa`, `multi_hop_audit`, `sql_lookup`, `out_of_scope`).
   - `agent_node`: gọi 1 hoặc nhiều MCP tools theo kế hoạch.
   - `grade_and_rewrite_node` *(Corrective RAG)*: chấm độ liên quan của tài liệu vừa truy xuất; nếu kém → tự viết lại query tối đa `2` vòng lặp (chống vòng lặp vô hạn).
   - `hitl_approval_node` *(Human-in-the-Loop)*: lưu checkpoint vào PostgreSQL; khi người dùng yêu cầu gửi báo cáo rủi ro / tạo ticket cảnh báo, graph dừng bằng `interrupt` chờ gọi endpoint `POST /api/v1/approvals/{thread_id}` (`approve` / `reject`).
-- [ ] **SSE Streaming & Giao diện Demo (`src/api/chat.py` + `ui/`):**
+- [x] **SSE Streaming & Giao diện Demo (`src/api/routes_chat.py` + `ui/index.html`):**
   - Endpoint `POST /api/v1/chat/stream` phát sự kiện SSE từng bước (`node_start`, `tool_call`, `token`, `approval_required`, `done`).
-  - Dựng UI đơn giản (Streamlit / Chainlit hoặc HTML+JS nhẹ) để thấy rõ luồng suy luận agent, trích dẫn nguồn và nút bấm **Approve / Reject**.
+  - Dựng UI đơn giản (`ui/index.html` phục vụ tại `/ui`) để thấy rõ luồng suy luận agent, trích dẫn nguồn và nút bấm **Approve / Reject**.
 
 ### Tiêu chí nghiệm thu (Definition of Done)
 - Chạy thành công kịch bản End-to-End mẫu: *"Kiểm tra hợp đồng mới của nhà cung cấp ABC xem có điều khoản phạt bất lợi không, tra lịch sử phạt 6 tháng qua trong DB, xuất danh sách rủi ro JSON và xin duyệt gửi cảnh báo."*

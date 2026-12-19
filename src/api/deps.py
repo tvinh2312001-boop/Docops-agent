@@ -8,17 +8,27 @@ from typing import Any, Protocol
 from arq import create_pool
 from arq.connections import ArqRedis, RedisSettings
 from fastapi import Request
+from langgraph.checkpoint.base import BaseCheckpointSaver
+from langgraph.checkpoint.memory import MemorySaver
+from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+from psycopg_pool import AsyncConnectionPool
 from qdrant_client import QdrantClient
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
+from src.agent.graph import build_agent_graph
+from src.agent.llm_router import HybridLLMRouter
 from src.core.cache import RetrievalCache
 from src.core.config import Settings
+from src.core.logging import get_logger
 from src.core.rate_limit import RateLimiter
 from src.db.session import create_engine_and_sessionmaker, init_db_schema
 from src.ingestion.embeddings import Embedder
 from src.ingestion.storage import S3ObjectStorage, StorageBackend
 from src.ingestion.vector_store import QdrantVectorStore
+from src.mcp_server.server import MCPToolset
+
+logger = get_logger(__name__)
 
 
 class JobEnqueuer(Protocol):
@@ -109,6 +119,41 @@ async def build_container(settings: Settings) -> AppContainer:
     await vector_store.ensure_collection()
 
     enqueuer = ArqJobEnqueuer(settings.redis_url)
+    llm_router = HybridLLMRouter(settings)
+    toolset = MCPToolset(
+        vector_store=vector_store,
+        cache=cache,
+        readonly_session_factory=readonly_session_factory,
+        llm_router=llm_router,
+    )
+
+    checkpointer: BaseCheckpointSaver[Any] = MemorySaver()
+    pg_pool: AsyncConnectionPool[Any] | None = None
+    if settings.database_url.startswith("postgresql"):
+        pg_conninfo = settings.database_url.replace("+asyncpg", "")
+        try:
+            pg_pool = AsyncConnectionPool(
+                conninfo=pg_conninfo,
+                max_size=5,
+                kwargs={"autocommit": True, "prepare_threshold": 0},
+                open=False,
+            )
+            await pg_pool.open()
+            pg_saver = AsyncPostgresSaver(pg_pool)
+            await pg_saver.setup()
+            checkpointer = pg_saver
+        except Exception as exc:
+            logger.warning("postgres_checkpointer_fallback_to_memory", error=str(exc))
+            if pg_pool is not None:
+                await pg_pool.close()
+                pg_pool = None
+
+    agent_graph = build_agent_graph(
+        toolset=toolset,
+        llm_router=llm_router,
+        settings=settings,
+        checkpointer=checkpointer,
+    )
 
     return AppContainer(
         settings=settings,
@@ -122,12 +167,20 @@ async def build_container(settings: Settings) -> AppContainer:
         storage=storage,
         vector_store=vector_store,
         enqueuer=enqueuer,
-        extra={},
+        extra={
+            "llm_router": llm_router,
+            "mcp_toolset": toolset,
+            "agent_graph": agent_graph,
+            "pg_checkpoint_pool": pg_pool,
+        },
     )
 
 
 async def close_container(container: AppContainer) -> None:
     """Gracefully close live connections on app shutdown."""
+    pg_pool = container.extra.get("pg_checkpoint_pool")
+    if pg_pool is not None:
+        await pg_pool.close()
     await container.enqueuer.close()
     await container.redis.aclose()
     await container.engine.dispose()

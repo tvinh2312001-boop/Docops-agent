@@ -1,6 +1,6 @@
 # DocOps-Agent — Production Agentic Document & Contract Intelligence
 
-Nền tảng AI Agent phục vụ rà soát hợp đồng PDF dài, đối chiếu quy định nội bộ theo phân quyền ACL, truy vấn lịch sử phạt trễ hạn nhà cung cấp trên PostgreSQL (read-only), xuất báo cáo rủi ro chuẩn Pydantic JSON và phê duyệt Human-in-the-Loop (HITL).
+Nền tảng AI Agent phục vụ rà soát hợp đồng PDF dài, đối chiếu quy định nội bộ theo phân quyền ACL, truy vấn lịch sử phạt trễ hạn nhà cung cấp trên PostgreSQL (read-only), xuất báo cáo rủi ro chuẩn Pydantic JSON và phê duyệt Human-in-the-Loop (HITL) qua luồng SSE thời gian thực.
 
 ## Tiến Độ Triển Khai
 
@@ -8,9 +8,10 @@ Nền tảng AI Agent phục vụ rà soát hợp đồng PDF dài, đối chi�
 | :---: | :--- | :---: |
 | **Phase 0** | Khởi tạo môi trường `uv` (Python 3.12), `.wslconfig`, bộ 12 PDF giả lập & `seed_db.sql` | Hoàn thành |
 | **Phase 1** | Docker `core` (< 2 GB RAM), FastAPI Async Ingestion, Docling, Qdrant Hybrid + ACL, Redis Cache & Rate Limiter | Hoàn thành |
-| **Phase 2** | LangGraph StateGraph, 3 MCP Tools, Hybrid LLM Router + Fallback, Guardrails, HITL & SSE UI | Kế tiếp |
+| **Phase 2** | LangGraph StateGraph, 3 MCP Tools, Hybrid LLM Router + Fallback, Guardrails/PII, Postgres HITL, SSE & Demo UI | Hoàn thành |
+| **Phase 3** | Golden Dataset (80–100 câu), RAGAS + Tool Eval, MLflow Experiment Tracking & Locust Load Testing | Kế tiếp |
 
-Xem sơ đồ kiến trúc tại [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) và các quyết định kỹ thuật tại [docs/adr/](./docs/adr/).
+Xem sơ đồ kiến trúc đầy đủ tại [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) và các quyết định kỹ thuật tại [docs/adr/](./docs/adr/).
 
 ---
 
@@ -42,19 +43,20 @@ Copy-Item .env.example .env
 
 | Biến môi trường | Bắt buộc khi chạy thật | Trạng thái trong `pytest` | Mô tả |
 | :--- | :---: | :--- | :--- |
-| `POSTGRES_PORT`, `DATABASE_URL` | Có | SQLite async temp DB | PostgreSQL admin (mặc định cổng `5433` tránh xung đột) |
+| `POSTGRES_PORT`, `DATABASE_URL` | Có | SQLite async temp DB | PostgreSQL admin + LangGraph checkpoints (mặc định cổng `5433`) |
 | `DATABASE_READONLY_URL` | Có | SQLite / Postgres RO | Tài khoản `docops_readonly` chỉ có quyền `SELECT` 4 bảng nghiệp vụ |
 | `REDIS_PORT`, `REDIS_URL` | Có | `fakeredis` | Redis cho Cache, Rate Limiter & ARQ Broker (mặc định cổng `6380`) |
 | `QDRANT_PORT`, `QDRANT_URL` | Có | Qdrant `:memory:` | Vector DB Hybrid Dense + Sparse (mặc định cổng `6335`) |
-| `S3_ENDPOINT_URL`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET` | Có | In-memory Storage | MinIO local S3-compatible (mặc định cổng `9000`/`9001`) |
-| `GEMINI_API_KEY` | Có (LLM chính) | Mock (\$0) | Google Gemini API Free Tier |
-| `GROQ_API_KEY` | Khuyến nghị (Fallback) | Mock (\$0) | Groq API Free Tier |
+| `S3_ENDPOINT_URL`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET` | Có | In-memory Storage | MinIO local S3-compatible (`pgsty/minio:latest`, cổng `9000`/`9001`) |
+| `GEMINI_API_KEY` | Có (LLM chính) | Mock / Deterministic (\$0) | Google Gemini API Free Tier (`gemini-2.0-flash-lite` / `gemini-2.0-flash`) |
+| `GROQ_API_KEY` | Khuyến nghị (Fallback) | Mock / Deterministic (\$0) | Groq API Free Tier (`llama-3.1-8b-instant` / `llama-3.3-70b-versatile`) |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` | Tùy chọn | Mock / Skip | Langfuse Cloud Free Tier tracing |
 | `EMBEDDING_PROVIDER` | Có | `local_hash` | `local_hash` (offline/test) hoặc `gemini` (Cloud Embedding API) |
+| `AGENT_MAX_RETRIES` | Không (mặc định `2`) | `2` | Giới hạn tối đa số vòng rewrite Corrective RAG |
 
 ---
 
-## 3. Hướng Dẫn Cài Đặt & Vận Hành (Phase 0 + Phase 1)
+## 3. Hướng Dẫn Cài Đặt & Vận Hành (Phase 0 + Phase 1 + Phase 2)
 
 ```powershell
 # 1. Cài dependencies vào .venv (Python 3.12 qua uv)
@@ -71,10 +73,16 @@ docker compose --profile core ps
 # 4. Chạy ARQ Worker xử lý PDF nền (Terminal 1)
 .\.venv\Scripts\arq.exe src.ingestion.worker.WorkerSettings
 
-# 5. Chạy FastAPI Gateway (Terminal 2)
+# 5. Chạy FastAPI Gateway + Demo UI (Terminal 2)
 .\.venv\Scripts\uvicorn.exe src.api.main:app --host 0.0.0.0 --port 8000 --reload
 
-# 6. Chạy kiểm thử toàn bộ (không tốn phí API)
+# 6. Mở giao diện Demo SSE + HITL trên trình duyệt:
+# http://localhost:8000/ui
+
+# 7. (Tùy chọn) Chạy MCP Tool Server độc lập qua stdio
+.\.venv\Scripts\python.exe -m src.mcp_server.server
+
+# 8. Chạy kiểm thử toàn bộ (không tốn phí API)
 .\.venv\Scripts\ruff.exe check .
 .\.venv\Scripts\mypy.exe src
 .\.venv\Scripts\pytest.exe -v
@@ -84,20 +92,21 @@ docker compose --profile core ps
 
 ## 4. API Endpoints & Ví Dụ `curl`
 
-| Method | Endpoint | Trạng thái | Mô tả |
+| Method | Endpoint | Phase | Mô tả |
 | :--- | :--- | :---: | :--- |
-| `GET` | `/health` | Phase 1 | Kiểm tra kết nối PostgreSQL, Redis, Qdrant |
-| `POST` | `/api/v1/documents/upload` | Phase 1 | Upload PDF lên MinIO và đẩy job nền ARQ (`202 Accepted`) |
-| `GET` | `/api/v1/jobs/{job_id}` | Phase 1 | Xem tiến độ xử lý tài liệu (`PENDING -> PROCESSING -> COMPLETED/FAILED`) |
-| `POST` | `/api/v1/search` | Phase 1 | Hybrid Search (Dense + BM25 RRF) có lọc ACL và Redis Cache |
-| `POST` | `/api/v1/chat/stream` | Phase 2 | Luồng SSE Agentic RAG + MCP Tools + Guardrails |
-| `POST` | `/api/v1/approvals/{thread_id}` | Phase 2 | Phê duyệt / Từ chối bước Human-in-the-Loop |
+| `GET` | `/health` | 1 | Kiểm tra kết nối PostgreSQL, Redis, Qdrant |
+| `POST` | `/api/v1/documents/upload` | 1 | Upload PDF lên MinIO và đẩy job nền ARQ (`202 Accepted`) |
+| `GET` | `/api/v1/jobs/{job_id}` | 1 | Xem tiến độ xử lý tài liệu (`PENDING -> PROCESSING -> COMPLETED/FAILED`) |
+| `POST` | `/api/v1/search` | 1 | Hybrid Search (Dense + BM25 RRF) có lọc ACL và Redis Cache |
+| `POST` | `/api/v1/chat/stream` | 2 | Luồng SSE Agentic RAG (`node_start`, `tool_call`, `token`, `approval_required`, `done`) |
+| `POST` | `/api/v1/approvals/{thread_id}` | 2 | Phê duyệt (`approve`) / Từ chối (`reject`) và resume LangGraph checkpoint |
+| `GET` | `/ui` | 2 | Giao diện web nhẹ hiển thị SSE timeline, bảng rủi ro và nút HITL |
 
 ```bash
-# Kiểm tra sức khỏe hệ thống
+# 1. Kiểm tra sức khỏe hệ thống
 curl -s http://localhost:8000/health
 
-# Upload PDF bất đồng bộ với phân quyền phòng Pháp chế & Mua hàng
+# 2. Upload PDF bất đồng bộ với phân quyền phòng Pháp chế & Mua hàng
 curl -s -X POST http://localhost:8000/api/v1/documents/upload \
   -H "X-User-Id: legal-01" \
   -F "file=@data/mock_docs/01_HopDong_ABC_2026.pdf" \
@@ -105,12 +114,20 @@ curl -s -X POST http://localhost:8000/api/v1/documents/upload \
   -F "allowed_roles=legal,procurement,admin" \
   -F "doc_id=cnt_2026_abc_01"
 
-# Kiểm tra trạng thái job ingestion
-curl -s http://localhost:8000/api/v1/jobs/<job_id>
-
-# Hybrid Search có lọc ACL & Redis Cache
-curl -s -X POST http://localhost:8000/api/v1/search \
+# 3. Chạy kịch bản E2E Audit hợp đồng ABC Corp (SSE Streaming + dừng chờ HITL)
+curl -N -X POST http://localhost:8000/api/v1/chat/stream \
   -H "Content-Type: application/json" \
   -H "X-User-Id: legal-01" \
-  -d '{"query": "Điều 8 phạt vi phạm ABC Corp", "user_role": "legal", "top_k": 5}'
+  -d '{
+    "query": "Kiểm tra hợp đồng mới của nhà cung cấp ABC xem có điều khoản phạt nào bất lợi so với chính sách mua hàng không, tra lịch sử phạt trễ hạn 6 tháng qua của họ trong hệ thống kế toán, xuất danh sách rủi ro kèm trích dẫn trang và soạn cảnh báo gửi trưởng phòng duyệt.",
+    "user_role": "legal",
+    "user_id": "legal-01",
+    "thread_id": "thr_demo_abc_01"
+  }'
+
+# 4. Trưởng phòng bấm duyệt (Approve) để resume LangGraph checkpoint
+curl -s -X POST http://localhost:8000/api/v1/approvals/thr_demo_abc_01 \
+  -H "Content-Type: application/json" \
+  -H "X-User-Id: legal-manager" \
+  -d '{"action": "approve", "comment": "Đồng ý gửi cảnh báo yêu cầu đàm phán lại."}'
 ```

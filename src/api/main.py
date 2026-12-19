@@ -6,11 +6,13 @@ import time
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request, Response, status
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 from src.api.deps import AppContainer, build_container, close_container
+from src.api.routes_chat import router as chat_router
 from src.api.routes_documents import router as documents_router
 from src.core.config import get_settings
 from src.core.logging import configure_logging, get_logger, request_id_ctx
@@ -114,7 +116,13 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
             content=payload,
         )
 
+    @app.get("/ui", include_in_schema=False)
+    async def serve_demo_ui() -> FileResponse:
+        ui_path = Path(__file__).resolve().parent.parent.parent / "ui" / "index.html"
+        return FileResponse(ui_path)
+
     app.include_router(documents_router)
+    app.include_router(chat_router)
     return app
 
 

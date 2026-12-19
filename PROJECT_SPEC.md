@@ -213,9 +213,9 @@ docops-agent/
 
 > *Cập nhật mục này mỗi khi hoàn thành một Phase hoặc mốc quan trọng để cuộc hội thoại mới biết chính xác cần làm tiếp từ đâu.*
 
-* **Phase hiện tại:** `Phase 1 — Hoàn thành (đang chuyển sang Phase 2)`
+* **Phase hiện tại:** `Phase 2 — Hoàn thành (sẵn sàng chuyển sang Phase 3)`
 * **Cloud mục tiêu dự kiến:** Chưa chốt cuối cùng (*ưu tiên GCP Cloud Run hoặc AWS ECS/EC2 — sẽ chốt trước Phase 4*)
 * **Việc tiếp theo cần làm ngay:**
-  1. Xây dựng Hybrid LLM Router + Fallback (Gemini → Groq), 3 MCP tools (`search_enterprise_docs`, `query_contract_db` read-only, `extract_contract_risks` Pydantic JSON).
-  2. Xây dựng LangGraph StateGraph (`guardrail_node`, `router_node`, `agent_node`, `grade_and_rewrite_node` tối đa 2 vòng, `hitl_approval_node` checkpoint Postgres + `interrupt`).
-  3. Mở SSE `/api/v1/chat/stream`, `/api/v1/approvals/{thread_id}` và giao diện demo `ui/`.
+  1. Điền API keys thật (`GEMINI_API_KEY`, `GROQ_API_KEY`, `LANGFUSE_*`) vào `.env` khi sẵn sàng chạy benchmark Cloud LLM thật.
+  2. Xây dựng Golden Evaluation Dataset 80–100 câu (`eval/dataset/golden_qa.jsonl`) cho 4 nhóm bài toán.
+  3. Thêm profile `mlops` (MLflow) vào `docker-compose.yml`, chạy 3 vòng thực nghiệm so sánh (`Baseline -> V1 -> V2`) và Locust load test.

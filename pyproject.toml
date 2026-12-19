@@ -21,6 +21,10 @@ dependencies = [
     "qdrant-client>=1.12.0",
     "boto3>=1.35.0",
     "docling>=2.15.0",
+    "langgraph>=0.2.50",
+    "langgraph-checkpoint-postgres>=2.0.0",
+    "psycopg[binary,pool]>=3.2.0",
+    "mcp>=1.3.0",
 ]
 
 [dependency-groups]
@@ -66,7 +70,16 @@ mypy_path = "."
 packages = ["src"]
 
 [[tool.mypy.overrides]]
-module = ["boto3.*", "botocore.*", "arq.*", "docling.*"]
+module = [
+    "boto3.*",
+    "botocore.*",
+    "arq.*",
+    "docling.*",
+    "langgraph.*",
+    "psycopg.*",
+    "psycopg_pool.*",
+    "mcp.*",
+]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
