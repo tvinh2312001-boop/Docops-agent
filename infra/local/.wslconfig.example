@@ -1,0 +1,13 @@
+# Copy this file to C:\Users\<your-windows-user>\.wslconfig
+# Then restart WSL2 from PowerShell (Admin): wsl --shutdown
+# Purpose: Cap WSL2/Docker Desktop memory on a 16 GB RAM dev machine.
+
+[wsl2]
+memory=6GB
+processors=6
+swap=4GB
+localhostForwarding=true
+
+[experimental]
+autoMemoryReclaim=gradual
+sparseVhd=true

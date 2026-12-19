@@ -1,0 +1,135 @@
+[
+  {
+    "file_name": "01_HopDong_ABC_2026.pdf",
+    "doc_id": "cnt_2026_abc_01",
+    "title": "HỢP ĐỒNG CUNG CẤP THIẾT BỊ CÔNG NGHIỆP - ABC CORP (2026)",
+    "department": "legal",
+    "allowed_roles": [
+      "legal",
+      "procurement",
+      "admin"
+    ]
+  },
+  {
+    "file_name": "02_ChinhSach_MuaHang_2026.pdf",
+    "doc_id": "pol_2026_proc_01",
+    "title": "CHÍNH SÁCH MUA HÀNG VÀ KIỂM SOÁT RỦI RO HỢP ĐỒNG 2026",
+    "department": "procurement",
+    "allowed_roles": [
+      "procurement",
+      "legal",
+      "finance",
+      "admin"
+    ]
+  },
+  {
+    "file_name": "03_PhuLuc_BangPhat_ABC_2026.pdf",
+    "doc_id": "anx_2026_abc_02",
+    "title": "PHỤ LỤC 02: BẢNG MỨC PHẠT SLA VÀ BẢO HÀNH - ABC CORP",
+    "department": "legal",
+    "allowed_roles": [
+      "legal",
+      "procurement",
+      "admin"
+    ]
+  },
+  {
+    "file_name": "04_HopDong_XYZ_Logistics_2026.pdf",
+    "doc_id": "cnt_2026_xyz_01",
+    "title": "HỢP ĐỒNG VẬN CHUYỂN VÀ KHO VẬN - XYZ LOGISTICS (2026)",
+    "department": "procurement",
+    "allowed_roles": [
+      "procurement",
+      "operations",
+      "legal",
+      "admin"
+    ]
+  },
+  {
+    "file_name": "05_HopDong_Delta_Tech_2026.pdf",
+    "doc_id": "cnt_2026_dlt_01",
+    "title": "HỢP ĐỒNG CUNG CẤP PHẦN MỀM ERP SAAS - DELTA TECH (2026)",
+    "department": "it",
+    "allowed_roles": [
+      "it",
+      "legal",
+      "procurement",
+      "admin"
+    ]
+  },
+  {
+    "file_name": "06_HopDong_Omega_Cloud_2026.pdf",
+    "doc_id": "cnt_2026_omg_01",
+    "title": "HỢP ĐỒNG HẠ TẦNG ĐÁM MÂY - OMEGA CLOUD (2026)",
+    "department": "it",
+    "allowed_roles": [
+      "it",
+      "legal",
+      "admin"
+    ]
+  },
+  {
+    "file_name": "07_ChinhSach_BaoMat_ThongTin.pdf",
+    "doc_id": "pol_2026_sec_01",
+    "title": "CHÍNH SÁCH BẢO MẬT THÔNG TIN VÀ BẢO VỆ DỮ LIỆU CÁ NHÂN (PII)",
+    "department": "it",
+    "allowed_roles": [
+      "it",
+      "legal",
+      "admin"
+    ]
+  },
+  {
+    "file_name": "08_QuyTrinh_Duyet_RuiRo_HopDong.pdf",
+    "doc_id": "pol_2026_hitl_01",
+    "title": "QUY TRÌNH PHÊ DUYỆT RỦI RO HỢP ĐỒNG (HUMAN-IN-THE-LOOP)",
+    "department": "legal",
+    "allowed_roles": [
+      "legal",
+      "procurement",
+      "finance",
+      "admin"
+    ]
+  },
+  {
+    "file_name": "09_ChinhSach_NhanSu_HR_2026.pdf",
+    "doc_id": "pol_2026_hr_01",
+    "title": "CHÍNH SÁCH NHÂN SỰ VÀ NGHỈ PHÉP NỘI BỘ 2026 (CHỈ PHÒNG HR)",
+    "department": "hr",
+    "allowed_roles": [
+      "hr",
+      "admin"
+    ]
+  },
+  {
+    "file_name": "10_BangLuong_Thuong_HR_2026.pdf",
+    "doc_id": "pol_2026_hr_02",
+    "title": "KHUNG BẬC LƯƠNG VÀ THƯỞNG KPI NĂM 2026 (CHỈ PHÒNG HR)",
+    "department": "hr",
+    "allowed_roles": [
+      "hr",
+      "admin"
+    ]
+  },
+  {
+    "file_name": "11_BaoCao_NganSach_TaiChinh_Q1.pdf",
+    "doc_id": "fin_2026_q1_01",
+    "title": "BÁO CÁO NGÂN SÁCH VÀ DÒNG TIỀN QUÝ 1/2026 (CHỈ PHÒNG TÀI CHÍNH)",
+    "department": "finance",
+    "allowed_roles": [
+      "finance",
+      "admin"
+    ]
+  },
+  {
+    "file_name": "12_PhuLuc_DanhGia_NhaCungCap_2026.pdf",
+    "doc_id": "rpt_2026_vendor_01",
+    "title": "BÁO CÁO ĐÁNH GIÁ HIỆU SUẤT NHÀ CUNG CẤP NỬA ĐẦU 2026",
+    "department": "procurement",
+    "allowed_roles": [
+      "procurement",
+      "legal",
+      "admin"
+    ]
+  }
+]

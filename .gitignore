@@ -1,0 +1,37 @@
+# Environment & secrets (NEVER commit real API keys)
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Python & tooling
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.hypothesis/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local runtime data & caches (keep data/mock_docs and data/seed_db.sql tracked)
+data/local_storage/
+data/uploads/
+data/qdrant/
+data/postgres/
+data/minio/
+mlruns/
+*.log
