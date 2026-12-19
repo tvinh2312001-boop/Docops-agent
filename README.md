@@ -74,7 +74,8 @@ docker compose --profile core ps
 .\.venv\Scripts\arq.exe src.ingestion.worker.WorkerSettings
 
 # 5. Chạy FastAPI Gateway + Demo UI (Terminal 2)
-.\.venv\Scripts\uvicorn.exe src.api.main:app --host 0.0.0.0 --port 8000 --reload
+# Trên Windows dùng `python -m src.api.main` để bật SelectorEventLoop cho AsyncPostgresSaver
+.\.venv\Scripts\python.exe -m src.api.main
 
 # 6. Mở giao diện Demo SSE + HITL trên trình duyệt:
 # http://localhost:8000/ui

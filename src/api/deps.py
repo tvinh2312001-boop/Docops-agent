@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -129,7 +130,16 @@ async def build_container(settings: Settings) -> AppContainer:
 
     checkpointer: BaseCheckpointSaver[Any] = MemorySaver()
     pg_pool: AsyncConnectionPool[Any] | None = None
-    if settings.database_url.startswith("postgresql"):
+    proactor_cls = getattr(asyncio, "ProactorEventLoop", None)
+    is_proactor = proactor_cls is not None and isinstance(
+        asyncio.get_running_loop(), proactor_cls
+    )
+    if settings.database_url.startswith("postgresql") and is_proactor:
+        logger.warning(
+            "windows_proactor_loop_using_memory_checkpointer",
+            hint="Run `python -m src.api.main` on Windows to enable AsyncPostgresSaver",
+        )
+    elif settings.database_url.startswith("postgresql"):
         pg_conninfo = settings.database_url.replace("+asyncpg", "")
         try:
             pg_pool = AsyncConnectionPool(
@@ -138,7 +148,7 @@ async def build_container(settings: Settings) -> AppContainer:
                 kwargs={"autocommit": True, "prepare_threshold": 0},
                 open=False,
             )
-            await pg_pool.open()
+            await pg_pool.open(wait=True, timeout=5.0)
             pg_saver = AsyncPostgresSaver(pg_pool)
             await pg_saver.setup()
             checkpointer = pg_saver

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import sys
 import time
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -127,3 +129,20 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
 
 
 app = create_app()
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    cfg = get_settings()
+    server = uvicorn.Server(
+        uvicorn.Config(
+            "src.api.main:app",
+            host=cfg.api_host,
+            port=cfg.api_port,
+        )
+    )
+    if sys.platform == "win32":
+        asyncio.run(server.serve(), loop_factory=asyncio.SelectorEventLoop)
+    else:
+        asyncio.run(server.serve())
