@@ -11,6 +11,16 @@ dependencies = [
     "structlog>=24.4.0",
     "fpdf2>=2.8.1",
     "pypdf>=5.1.0",
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "python-multipart>=0.0.12",
+    "sqlalchemy[asyncio]>=2.0.36",
+    "asyncpg>=0.30.0",
+    "redis>=5.2.0",
+    "arq>=0.26.1",
+    "qdrant-client>=1.12.0",
+    "boto3>=1.35.0",
+    "docling>=2.15.0",
 ]
 
 [dependency-groups]
@@ -20,6 +30,8 @@ dev = [
     "ruff>=0.8.0",
     "mypy>=1.13.0",
     "pre-commit>=4.0.0",
+    "fakeredis>=2.26.0",
+    "aiosqlite>=0.20.0",
 ]
 
 [build-system]
@@ -52,6 +64,10 @@ warn_unused_configs = true
 disallow_untyped_defs = true
 mypy_path = "."
 packages = ["src"]
+
+[[tool.mypy.overrides]]
+module = ["boto3.*", "botocore.*", "arq.*", "docling.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

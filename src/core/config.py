@@ -25,19 +25,19 @@ class Settings(BaseSettings):
 
     # PostgreSQL
     database_url: str = (
-        "postgresql+asyncpg://docops_admin:docops_dev_pass@localhost:5432/docops"
+        "postgresql+asyncpg://docops_admin:docops_dev_pass@localhost:5433/docops"
     )
     database_readonly_url: str = (
-        "postgresql+asyncpg://docops_readonly:docops_ro_pass@localhost:5432/docops"
+        "postgresql+asyncpg://docops_readonly:docops_ro_pass@localhost:5433/docops"
     )
 
     # Redis
-    redis_url: str = "redis://localhost:6379/0"
+    redis_url: str = "redis://localhost:6380/0"
     cache_ttl_seconds: int = 600
     rate_limit_per_minute: int = 20
 
     # Qdrant
-    qdrant_url: str = "http://localhost:6333"
+    qdrant_url: str = "http://localhost:6335"
     qdrant_api_key: str = ""
     qdrant_collection: str = "enterprise_docs"
 

@@ -83,20 +83,20 @@ Chuẩn bị nền tảng phát triển sạch sẽ ngay từ đầu và đảm 
 Giải quyết tình trạng upload nhiều hợp đồng PDF nặng làm treo API, lưu file an toàn trên Object Storage, tìm kiếm lai (Hybrid Search + phân quyền ACL), và trả lời tức thì các câu hỏi lặp lại nhờ Redis Cache.
 
 ### Đầu việc chi tiết
-- [ ] **Dựng `docker-compose.yml` với profile `core` (nhẹ < 2 GB RAM):**
+- [x] **Dựng `docker-compose.yml` với profile `core` (nhẹ < 2 GB RAM):** *(Đã đo thực tế 4 container healthy chỉ dùng 179.45 MiB / trần 1,472 MiB)*
   - `postgres` (lưu nghiệp vụ + LangGraph checkpoints + audit log)
   - `redis` (làm broker cho async worker + cache + rate limiter)
   - `qdrant` (Vector DB hỗ trợ Hybrid Dense + Sparse/BM25)
-  - `minio` (giả lập AWS S3 ở local)
-- [ ] **Xây Async Ingestion Pipeline (`src/ingestion/`):**
+  - `minio` (giả lập AWS S3 ở local, dùng `pgsty/minio:latest`)
+- [x] **Xây Async Ingestion Pipeline (`src/ingestion/`):**
   - API `POST /api/v1/documents/upload`: upload PDF lên MinIO/S3, lưu metadata (`doc_id`, `department`, `allowed_roles`, `status=PENDING`) vào PostgreSQL, đẩy job vào **ARQ (hoặc Celery)** và trả về `job_id` ngay lập tức.
   - Worker nền chạy **Docling** (tận dụng **RTX 3070 Ti** khi chạy local để parse PDF siêu nhanh, giữ nguyên cấu trúc bảng) → Table-aware chunking → Embedding → upsert lên **Qdrant** kèm payload ACL (`allowed_roles`, `file_name`, `page_number`).
   - API `GET /api/v1/jobs/{job_id}` theo dõi tiến độ xử lý (`PENDING -> PROCESSING -> COMPLETED / FAILED`), có cơ chế retry khi lỗi.
-- [ ] **Xây Retrieval Service + Redis Cache + Rate Limiter (`src/core/`):**
+- [x] **Xây Retrieval Service + Redis Cache + Rate Limiter (`src/core/`):**
   - Hybrid Search (Dense + BM25) trên Qdrant có `payload pre-filtering` theo role người dùng.
   - Redis Cache (lưu theo hash `(role, normalized_query)` hoặc semantic similarity, có TTL và cơ chế xóa cache khi tài liệu phòng ban cập nhật).
   - Middleware Rate Limit (ví dụ 20 req/phút/user) và Structured JSON Logging (`structlog`).
-- [ ] **Viết `pytest` (`tests/`):**
+- [x] **Viết `pytest` (`tests/`):**
   - Test API upload/status, test cô lập ACL (nhân sự phòng HR không tìm thấy tài liệu phòng Pháp chế), test cache hit/miss.
 
 ### Tiêu chí nghiệm thu (Definition of Done)

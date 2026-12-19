@@ -213,9 +213,9 @@ docops-agent/
 
 > *Cập nhật mục này mỗi khi hoàn thành một Phase hoặc mốc quan trọng để cuộc hội thoại mới biết chính xác cần làm tiếp từ đâu.*
 
-* **Phase hiện tại:** `Phase 0 — Hoàn thành (đang chuyển sang Phase 1)`
+* **Phase hiện tại:** `Phase 1 — Hoàn thành (đang chuyển sang Phase 2)`
 * **Cloud mục tiêu dự kiến:** Chưa chốt cuối cùng (*ưu tiên GCP Cloud Run hoặc AWS ECS/EC2 — sẽ chốt trước Phase 4*)
 * **Việc tiếp theo cần làm ngay:**
-  1. Dựng `docker-compose.yml` profile `core` (< 2 GB RAM) gồm `postgres`, `redis`, `qdrant`, `minio` và nạp `data/seed_db.sql`.
-  2. Xây dựng FastAPI + ARQ worker + Docling + Qdrant Hybrid Search/ACL + Redis Cache + Rate Limiter.
-  3. Viết và chạy kiểm thử tích hợp cho Phase 1.
+  1. Xây dựng Hybrid LLM Router + Fallback (Gemini → Groq), 3 MCP tools (`search_enterprise_docs`, `query_contract_db` read-only, `extract_contract_risks` Pydantic JSON).
+  2. Xây dựng LangGraph StateGraph (`guardrail_node`, `router_node`, `agent_node`, `grade_and_rewrite_node` tối đa 2 vòng, `hitl_approval_node` checkpoint Postgres + `interrupt`).
+  3. Mở SSE `/api/v1/chat/stream`, `/api/v1/approvals/{thread_id}` và giao diện demo `ui/`.
