@@ -306,6 +306,14 @@
         `Kết quả HITL: ${data.approval_status.toUpperCase()} (alert_sent=${data.alert_sent})`;
       document.getElementById("answer").textContent = data.final_answer;
     }
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("autorun") === "audit") {
+      window.addEventListener("DOMContentLoaded", () => {
+        usePreset("audit");
+        sendQuery();
+      });
+    }
   </script>
 </body>
 </html>

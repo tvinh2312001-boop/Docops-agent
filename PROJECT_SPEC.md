@@ -213,9 +213,9 @@ docops-agent/
 
 > *Cập nhật mục này mỗi khi hoàn thành một Phase hoặc mốc quan trọng để cuộc hội thoại mới biết chính xác cần làm tiếp từ đâu.*
 
-* **Phase hiện tại:** `Phase 4 — Hoàn thành hạ tầng, Container, CI/CD Eval Gate & Observability (sẵn sàng deploy Cloud thật & Phase 5)`
+* **Phase hiện tại:** `Phase 5 — Hoàn thành đóng gói Portfolio, bộ ảnh chụp thực tế, kịch bản Demo & tài liệu CV/Interview (Hoàn tất lộ trình 6 Phase tại local & IaC)`
 * **Cloud mục tiêu dự kiến:** **GCP Cloud Run** (`infra/terraform/` + `.github/workflows/cd.yml` sẵn sàng `terraform apply`)
-* **Việc tiếp theo cần làm ngay:**
-  1. Push repo lên GitHub public, cấu hình GCP Secrets (`GCP_PROJECT_ID`, `GCP_WIF_PROVIDER`, `GCP_SERVICE_ACCOUNT`) và chạy `terraform apply` để có URL Cloud Run live.
-  2. Điền key thật (`GEMINI_API_KEY`, `GROQ_API_KEY`, `LANGFUSE_*`) để chụp ảnh dashboard thực tế (MLflow, Grafana, Langfuse, GitHub Actions Eval Gate).
-  3. Bước sang **Phase 5**: hoàn thiện bài trình bày Portfolio, quay video demo 2–3 phút và cập nhật CV.
+* **Việc tiếp theo dành cho chủ dự án (cần tài khoản cá nhân):**
+  1. Push repo lên GitHub public (`git remote add origin ... && git push -u origin main`) để kích hoạt live `ci.yml` + `eval-gate.yml` (thử 1 PR cố tình sửa prompt để chụp minh chứng Eval Gate chặn đỏ).
+  2. Điền key thật (`GEMINI_API_KEY`, `GROQ_API_KEY`, `LANGFUSE_*`) vào `.env` / GitHub Secrets và chạy `terraform apply` trong `infra/terraform/` để lấy URL Cloud Run live + chụp ảnh Langfuse trace.
+  3. Quay video demo 2–3 phút theo [docs/DEMO_SCRIPT.md](./docs/DEMO_SCRIPT.md) và dán mục *Selected Projects* từ [docs/PORTFOLIO_AND_INTERVIEW.md](./docs/PORTFOLIO_AND_INTERVIEW.md) vào CV.

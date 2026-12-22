@@ -28,7 +28,7 @@
       "datasource": { "type": "prometheus", "uid": "Prometheus" },
       "targets": [
         {
-          "expr": "100 * sum(rate(http_requests_total{job=\"docops-api\",status=~\"5..\"}[5m])) / clamp_min(sum(rate(http_requests_total{job=\"docops-api\"}[5m])), 0.001)",
+          "expr": "(100 * sum(rate(http_requests_total{job=\"docops-api\",status=~\"5..\"}[5m])) / clamp_min(sum(rate(http_requests_total{job=\"docops-api\"}[5m])), 0.001)) or vector(0)",
           "legendFormat": "5xx Error %"
         }
       ]
@@ -52,9 +52,21 @@
       "title": "Redis Cache Hit Ratio (%)",
       "gridPos": { "h": 8, "w": 8, "x": 8, "y": 8 },
       "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "orange", "value": null },
+              { "color": "green", "value": 30 }
+            ]
+          }
+        }
+      },
       "targets": [
         {
-          "expr": "100 * sum(docops_cache_requests_total{outcome=\"hit\"}) / clamp_min(sum(docops_cache_requests_total), 1)",
+          "expr": "(100 * sum(docops_cache_requests_total{outcome=\"hit\"}) / clamp_min(sum(docops_cache_requests_total), 1)) or vector(0)",
           "legendFormat": "Cache Hit %"
         }
       ]
@@ -67,7 +79,7 @@
       "datasource": { "type": "prometheus", "uid": "Prometheus" },
       "targets": [
         {
-          "expr": "sum(docops_llm_fallback_total)",
+          "expr": "sum(docops_llm_fallback_total) or vector(0)",
           "legendFormat": "Fallback Events"
         }
       ]

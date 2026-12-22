@@ -203,18 +203,18 @@ Lấp đầy hoàn toàn khoảng trống **Cloud & MLOps** cho mức AI Enginee
 Biến toàn bộ 4 phase kỹ thuật thành tài sản thuyết phục HR và Tech Lead trong 30 giây đầu tiên khi mở CV/GitHub.
 
 ### Đầu việc chi tiết
-- [ ] **Hoàn thiện `README.md` chuẩn Senior AI Engineer:**
+- [x] **Hoàn thiện `README.md` chuẩn Senior AI Engineer:**
   - Mô tả bài toán thực tế bằng ngôn ngữ kinh doanh (1 đoạn ngắn gọn).
   - Sơ đồ kiến trúc hệ thống (Mermaid).
   - Bảng **Benchmark & Cost Analysis đo thật** từ Phase 3 (Baseline Static RAG vs Agentic + Routing + Cache).
   - Mục **Key Engineering Trade-offs** (giải thích lý do kỹ thuật: vì sao chọn LangGraph + MCP, vì sao dùng async queue cho Docling, chiến lược cache invalidation, chống vòng lặp vô hạn Agent).
-  - Đính kèm ảnh chụp thực tế: Giao diện SSE + HITL, MLflow comparison, Grafana dashboard, Langfuse trace, GitHub Actions Eval Gate.
-- [ ] **Quay Video Demo 2–3 phút:**
+  - Đính kèm ảnh chụp thực tế tại `docs/assets/`: Giao diện SSE + HITL (`01-ui-sse-hitl.png`), MLflow comparison (`02-mlflow-comparison.png`), Grafana 5-panel dashboard (`03-grafana-observability.png`). *(Ghi chú rõ vị trí bổ sung ảnh Langfuse Cloud & GitHub PR Eval Gate sau khi push GitHub + điền key cá nhân.)*
+- [x] **Quay Video Demo 2–3 phút:** *(Đã biên soạn kịch bản chi tiết từng mốc giây kèm lệnh chạy sẵn tại `docs/DEMO_SCRIPT.md` và bổ sung profile `app` trong `docker-compose.yml` để chạy toàn bộ demo bằng 1 lệnh)*
   - Quay màn hình luồng upload hợp đồng → hỏi câu multi-hop kết hợp PDF + SQL → xem SSE streaming + trích dẫn trang → duyệt HITL → mở nhanh Langfuse trace & Grafana metrics.
-- [ ] **Cập nhật CV & Chuẩn bị Phỏng vấn System Design:**
-  - Đưa dự án lên đầu mục *Selected Projects* (bản CV hướng LLM/Agentic AI) với **100% số liệu đo thật**.
-  - Gắn link **GitHub** + **LinkedIn** + **Live Demo** vào phần Header CV.
-  - Chuẩn bị sẵn câu trả lời cho 5 câu hỏi xoáy thường gặp:
+- [x] **Cập nhật CV & Chuẩn bị Phỏng vấn System Design (`docs/PORTFOLIO_AND_INTERVIEW.md`):**
+  - Đưa dự án lên đầu mục *Selected Projects* (bản CV hướng LLM/Agentic AI tiếng Anh + tiếng Việt) với **100% số liệu đo thật**.
+  - Gắn mẫu link **GitHub** + **LinkedIn** + **Live Demo** vào phần Header CV.
+  - Chuẩn bị sẵn câu trả lời chuyên sâu (gắn với file code & sự cố thật đã xử lý) cho đủ 5 câu hỏi xoáy thường gặp:
     1. *Xử lý Cache Invalidation ra sao khi file hợp đồng cập nhật phiên bản mới?*
     2. *Chống Agent lặp vô hạn (infinite tool loop) và kiểm soát chi phí token bằng cách nào?*
     3. *Chống Prompt Injection và SQL Injection ở những lớp nào?*

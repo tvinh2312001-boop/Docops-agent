@@ -87,3 +87,4 @@ sequenceDiagram
 | `src/api/` (`main`, `deps`, `routes_documents`, `routes_chat`) & `ui/index.html` | 1–4 | FastAPI Gateway (`/health`, `/metrics`, `/api/v1/*`, `/ui`). |
 | `eval/` (`dataset/golden_qa.jsonl`, `run_eval.py`, `locustfile.py`, `reports/`) | 3 | Golden Dataset 100 câu, pipeline eval MLflow + Eval Gate + Locust load test. |
 | `Dockerfile`, `infra/terraform/`, `infra/k8s/`, `infra/monitoring/`, `.github/workflows/` | 4 | Multi-stage Cloud container (`200.4 MiB` runtime RAM), GCP Cloud Run Terraform, K8s HPA, Prometheus + Grafana 5-panel dashboard & GitHub Actions CI/Eval-Gate/CD. |
+| `docker-compose.yml` (profile `app`), `docs/assets/`, `docs/DEMO_SCRIPT.md`, `docs/PORTFOLIO_AND_INTERVIEW.md` | 5 | Đóng gói 1 lệnh `docker compose --profile core --profile app up -d`, 3 ảnh chụp thực tế (UI SSE+HITL, MLflow, Grafana), kịch bản demo 2–3 phút, mẫu CV & 5 câu hỏi phỏng vấn System Design. |
