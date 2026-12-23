@@ -50,12 +50,12 @@ class Settings(BaseSettings):
 
     # Cloud LLM APIs (Free Tier)
     gemini_api_key: str = ""
-    gemini_model_light: str = "gemini-2.0-flash-lite"
-    gemini_model_strong: str = "gemini-2.0-flash"
+    gemini_model_light: str = "gemini-flash-lite-latest"
+    gemini_model_strong: str = "gemini-flash-latest"
 
     groq_api_key: str = ""
-    groq_model_light: str = "llama-3.1-8b-instant"
-    groq_model_strong: str = "llama-3.3-70b-versatile"
+    groq_model_light: str = "openai/gpt-oss-20b"
+    groq_model_strong: str = "openai/gpt-oss-120b"
 
     # Embeddings
     embedding_provider: Literal["gemini", "local_hash"] = "local_hash"
